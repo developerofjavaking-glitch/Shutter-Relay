@@ -91,6 +91,88 @@
   }
 }
 
+@keyframes slowOrbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes reverseOrbit {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes opticalScanLine {
+  0% {
+    opacity: 0;
+    transform: translateY(-10%);
+  }
+  15% {
+    opacity: 0.45;
+  }
+  85% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(110%);
+  }
+}
+
+@keyframes planeFloat {
+  0%, 100% {
+    transform: translateY(0px) translateX(0px);
+  }
+  50% {
+    transform: translateY(-6px) translateX(3px);
+  }
+}
+
+@keyframes checkDraw {
+  from {
+    stroke-dashoffset: 28;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes frameDispatch {
+  0% {
+    opacity: 0.95;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  65% {
+    opacity: 0.9;
+    transform: translate3d(140px, -90px, 0) scale(0.45) rotate(4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(240px, -130px, 0) scale(0.22) rotate(8deg);
+  }
+}
+
+@keyframes signalPulse {
+  0% {
+    stroke-dashoffset: 64;
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.25;
+  }
+}
+
 .animate-studio-fade {
   animation: studioFadeUp 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -115,13 +197,50 @@
   animation: uploadSweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+.animate-slow-orbit {
+  animation: slowOrbit 28s linear infinite;
+}
+
+.animate-reverse-orbit {
+  animation: reverseOrbit 20s linear infinite;
+}
+
+.animate-optical-scan {
+  animation: opticalScanLine 3.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-plane-float {
+  animation: planeFloat 3s ease-in-out infinite;
+}
+
+.animate-check-draw {
+  stroke-dasharray: 28;
+  animation: checkDraw 360ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-frame-dispatch {
+  animation: frameDispatch 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-signal-flow {
+  stroke-dasharray: 16 48;
+  animation: signalPulse 1.6s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-studio-fade,
   .animate-queue-enter,
   .animate-shutter-flash,
   .animate-focus-reticle,
   .animate-passcode-shake,
-  .animate-upload-sweep {
+  .animate-upload-sweep,
+  .animate-slow-orbit,
+  .animate-reverse-orbit,
+  .animate-optical-scan,
+  .animate-plane-float,
+  .animate-check-draw,
+  .animate-frame-dispatch,
+  .animate-signal-flow {
     animation: none !important;
     transition: none !important;
   }

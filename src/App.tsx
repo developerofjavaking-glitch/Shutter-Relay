@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Lock } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Lock, Volume2, VolumeX } from 'lucide-react';
 import { CameraViewfinder } from './components/CameraViewfinder.tsx';
-import { DeployGuideModal } from './components/DeployGuideModal.tsx';
 import { LockGate } from './components/LockGate.tsx';
 import { QueuePanel } from './components/QueuePanel.tsx';
+import { playStudioSound, preloadStudioSounds } from './utils/soundEffects.ts';
 import {
   fetchAuthStatus,
   sendQueuedPhoto,
@@ -41,7 +41,7 @@ export default function App() {
   // Bearer token kept strictly in React memory (never localStorage/sessionStorage)
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [botUsername, setBotUsername] = useState<string | null>(null);
-  const [deployModalOpen, setDeployModalOpen] = useState(false);
+  const [soundMuted, setSoundMuted] = useState(false);
   const [mobileTab, setMobileTab] = useState<'camera' | 'queue'>('camera');
 
   const [queue, setQueue] = useState<CaptureItem[]>([]);
@@ -51,6 +51,10 @@ export default function App() {
   const pacingTimerRef = useRef<number | null>(null);
 
   const t = COPY[locale];
+
+  useEffect(() => {
+    preloadStudioSounds();
+  }, []);
 
   const loadStatus = useCallback(async (base: string) => {
     setStatusLoading(true);
@@ -151,6 +155,7 @@ export default function App() {
         }
 
         setQueue((prev) => markItemSent(prev, nextItem.id, data.messageId ?? null));
+        playStudioSound('telegramSent', soundMuted);
       } catch {
         setQueue((prev) =>
           markItemFailed(prev, nextItem.id, 'Network error while sending to Telegram.'),
@@ -167,7 +172,7 @@ export default function App() {
         }, 350);
       }
     })();
-  }, [queue, authToken, apiBase, tick]);
+  }, [queue, authToken, apiBase, tick, soundMuted]);
 
   useEffect(() => {
     return () => {
@@ -213,13 +218,14 @@ export default function App() {
         <LockGate
           locale={locale}
           onToggleLocale={() => setLocale((l) => (l === 'en' ? 'bn' : 'en'))}
+          soundMuted={soundMuted}
+          onToggleSound={() => setSoundMuted((m) => !m)}
           passwordMode={authStatus.passwordMode}
           telegramReady={authStatus.telegramReady}
           statusError={statusError}
           onRetryStatus={() => void loadStatus(apiBase)}
           apiBase={apiBase}
           onApiBaseChange={setApiBase}
-          onOpenDeployGuide={() => setDeployModalOpen(true)}
           onUnlocked={(token, nextMode) => {
             setAuthToken(token);
             setAuthStatus((prev) => ({ ...prev, passwordMode: nextMode }));
@@ -234,14 +240,20 @@ export default function App() {
               {t.brand}
             </span>
 
-            {/* Zone 2: Clean single-line nav links */}
+            {/* Zone 2: Clean single-line nav controls */}
             <nav className="flex items-center gap-3 sm:gap-7 text-xs sm:text-sm text-zinc-400">
               <button
                 type="button"
-                onClick={() => setDeployModalOpen(true)}
-                className="hover:text-white transition-colors whitespace-nowrap shrink-0 min-h-[40px] px-1 cursor-pointer"
+                onClick={() => setSoundMuted((m) => !m)}
+                aria-label={soundMuted ? 'Enable sound effects' : 'Mute sound effects'}
+                className="hover:text-white transition-colors whitespace-nowrap shrink-0 min-h-[40px] px-1 flex items-center gap-1.5 cursor-pointer"
               >
-                {t.navDeploy}
+                {soundMuted ? (
+                  <VolumeX className="w-4 h-4 text-zinc-500" aria-hidden="true" />
+                ) : (
+                  <Volume2 className="w-4 h-4 text-rose-400" aria-hidden="true" />
+                )}
+                <span>{soundMuted ? 'Muted' : 'SFX'}</span>
               </button>
               <button
                 type="button"
@@ -294,19 +306,10 @@ export default function App() {
             {!authStatus.telegramReady ? (
               <div
                 role="status"
-                className="rounded-xl bg-amber-950/35 border border-amber-500/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-amber-200"
+                className="rounded-xl bg-amber-950/35 border border-amber-500/30 px-4 py-3 flex items-center gap-2.5 text-xs sm:text-sm text-amber-200"
               >
-                <div className="flex items-center gap-2.5">
-                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
-                  <span>{t.telegramMissingBanner}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDeployModalOpen(true)}
-                  className="text-xs font-medium text-amber-300 hover:text-white underline underline-offset-4 whitespace-nowrap cursor-pointer"
-                >
-                  {t.navDeploy}
-                </button>
+                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+                <span>{t.telegramMissingBanner}</span>
               </div>
             ) : (
               <div className="flex items-center justify-between text-xs text-zinc-400 px-1">
@@ -330,6 +333,7 @@ export default function App() {
               <div className={`lg:col-span-7 ${mobileTab === 'camera' ? 'block' : 'hidden lg:block'}`}>
                 <CameraViewfinder
                   locale={locale}
+                  soundMuted={soundMuted}
                   waitingCount={stats.waiting}
                   isSending={stats.sending > 0}
                   onCapture={handleCapture}
@@ -350,12 +354,6 @@ export default function App() {
           </main>
         </div>
       )}
-
-      <DeployGuideModal
-        open={deployModalOpen}
-        locale={locale}
-        onClose={() => setDeployModalOpen(false)}
-      />
     </>
   );
 }

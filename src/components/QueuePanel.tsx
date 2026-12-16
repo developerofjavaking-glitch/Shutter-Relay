@@ -1,6 +1,5 @@
 import {
   AlertCircle,
-  CheckCircle2,
   Clock,
   RotateCcw,
   Send,
@@ -9,6 +8,7 @@ import {
 } from 'lucide-react';
 import { computeQueueStats, type CaptureItem } from '../utils/captureQueue.ts';
 import { COPY, type Locale } from '../utils/i18n.ts';
+import { AnimatedCheckSvg, QueueEmptySvg } from './StudioMotionGraphics.tsx';
 
 interface QueuePanelProps {
   locale: Locale;
@@ -87,13 +87,23 @@ export function QueuePanel({
         </div>
       </div>
 
+      {/* Live Animated Relay GIF during active queue transfer */}
+      {(stats.sending > 0 || stats.waiting > 0) && (
+        <div className="mt-3 rounded-xl overflow-hidden border border-zinc-800 bg-[#09090B] px-3 py-1.5">
+          <img
+            src="/assets/telegram-relay.gif"
+            alt="Transmitting photo queue to Telegram admin"
+            referrerPolicy="no-referrer"
+            className="w-full h-11 object-contain"
+          />
+        </div>
+      )}
+
       {/* Queue List */}
       <div className="flex-1 overflow-y-auto pt-4 space-y-3 max-h-[540px] pr-1">
         {items.length === 0 ? (
           <div className="h-full min-h-[280px] flex flex-col items-center justify-center text-center px-6 py-10">
-            <div className="w-12 h-12 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mb-4">
-              <Send className="w-5 h-5 text-zinc-500" aria-hidden="true" />
-            </div>
+            <QueueEmptySvg />
             <h3 className="font-display text-base font-medium text-zinc-200 mb-1.5">
               {t.queueEmptyTitle}
             </h3>
@@ -143,7 +153,7 @@ export function QueuePanel({
                   <div className="mt-1.5 flex items-center gap-1.5 text-xs">
                     {item.status === 'sending' && (
                       <span className="inline-flex items-center gap-1.5 text-rose-400 font-medium">
-                        <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Send className="w-3.5 h-3.5 animate-plane-float" aria-hidden="true" />
                         <span>{t.sendingLabel}...</span>
                       </span>
                     )}
@@ -157,7 +167,7 @@ export function QueuePanel({
                     )}
                     {item.status === 'sent' && (
                       <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
-                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <AnimatedCheckSvg className="w-4 h-4" />
                         <span>{t.sentLabel}</span>
                       </span>
                     )}

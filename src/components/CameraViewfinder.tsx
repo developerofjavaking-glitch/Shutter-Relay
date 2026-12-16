@@ -8,9 +8,12 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { COPY, type Locale } from '../utils/i18n.ts';
+import { playStudioSound } from '../utils/soundEffects.ts';
+import { IrisShutterSvg, RelayPipelineSvg } from './StudioMotionGraphics.tsx';
 
 interface CameraViewfinderProps {
   locale: Locale;
+  soundMuted: boolean;
   waitingCount: number;
   isSending: boolean;
   onCapture: (payload: { previewUrl: string; imageBase64: string; caption: string }) => void;
@@ -20,6 +23,7 @@ const SAMPLE_FRAME_URL = '/src/assets/images/sample_street_frame_1797440309077.j
 
 export function CameraViewfinder({
   locale,
+  soundMuted,
   waitingCount,
   isSending,
   onCapture,
@@ -40,6 +44,7 @@ export function CameraViewfinder({
   const [caption, setCaption] = useState('');
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [focusPoint, setFocusPoint] = useState<{ x: number; y: number; key: number } | null>(null);
+  const [dispatchThumb, setDispatchThumb] = useState<{ src: string; key: number } | null>(null);
   const [sampleFailed, setSampleFailed] = useState(false);
 
   const stopStream = useCallback(() => {
@@ -126,10 +131,17 @@ export function CameraViewfinder({
     };
   }, [facingMode, startCamera, stopStream]);
 
-  function triggerOpticalPulse() {
+  function triggerOpticalPulse(previewSrc?: string) {
     setShutterPressed(true);
     setFlashTriggerKey((k) => k + 1);
-    window.setTimeout(() => setShutterPressed(false), 150);
+    playStudioSound('shutter', soundMuted);
+    if (isSending || waitingCount > 0) {
+      window.setTimeout(() => playStudioSound('queueTick', soundMuted), 95);
+    }
+    if (previewSrc) {
+      setDispatchThumb({ src: previewSrc, key: Date.now() + Math.random() });
+    }
+    window.setTimeout(() => setShutterPressed(false), 180);
   }
 
   function handleLiveSnap() {
@@ -155,7 +167,7 @@ export function CameraViewfinder({
 
     const imageBase64 = canvas.toDataURL('image/jpeg', 0.88);
     setCaptureError(null);
-    triggerOpticalPulse();
+    triggerOpticalPulse(imageBase64);
     onCapture({
       previewUrl: imageBase64,
       imageBase64,
@@ -214,6 +226,7 @@ export function CameraViewfinder({
 
     const imageBase64 = canvas.toDataURL('image/jpeg', 0.88);
     setCaptureError(null);
+    triggerOpticalPulse(imageBase64);
     onCapture({
       previewUrl: imageBase64,
       imageBase64,
@@ -280,8 +293,14 @@ export function CameraViewfinder({
     >
       {/* Viewfinder Top Telemetry Strip (unboxed, tabular) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs text-zinc-400 whitespace-nowrap">
-          <Camera className="w-4 h-4 text-rose-500 shrink-0" aria-hidden="true" />
+        <div className="flex items-center gap-2.5 text-xs text-zinc-400 whitespace-nowrap">
+          <img
+            src="/assets/shutter-aperture.gif"
+            alt=""
+            referrerPolicy="no-referrer"
+            className="w-6 h-6 rounded-md object-cover border border-zinc-700/80 shrink-0"
+          />
+          <Camera className="w-3.5 h-3.5 text-rose-500 shrink-0" aria-hidden="true" />
           <span className="font-medium text-zinc-200">{t.cameraLive}</span>
           <span aria-hidden="true">·</span>
           <span className="font-mono tabular-nums">
@@ -373,6 +392,11 @@ export function CameraViewfinder({
               <div className="absolute inset-0 bg-gradient-to-br from-zinc-900 via-zinc-950 to-black" />
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/30" />
+            {/* Animated optical calibration sweep */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-transparent via-rose-500/15 to-transparent pointer-events-none animate-optical-scan"
+            />
 
             <div className="relative z-10 p-5 sm:p-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="max-w-md">
@@ -447,7 +471,24 @@ export function CameraViewfinder({
             }`}
           />
         )}
+
+        {/* Flying captured frame preview dispatching toward queue */}
+        {dispatchThumb && (
+          <div
+            key={dispatchThumb.key}
+            aria-hidden="true"
+            onAnimationEnd={() =>
+              setDispatchThumb((cur) => (cur?.key === dispatchThumb.key ? null : cur))
+            }
+            className="absolute bottom-4 right-4 w-24 aspect-[4/3] rounded-lg overflow-hidden border-2 border-white/85 shadow-2xl pointer-events-none animate-frame-dispatch"
+          >
+            <img src={dispatchThumb.src} alt="" className="w-full h-full object-cover" />
+          </div>
+        )}
       </div>
+
+      {/* Live Animated Camera -> Queue -> Telegram Pipeline */}
+      <RelayPipelineSvg isSending={isSending} waitingCount={waitingCount} locale={locale} />
 
       {/* Caption & Shutter Ergonomic Control Deck */}
       <div className="space-y-4">
@@ -519,7 +560,9 @@ export function CameraViewfinder({
                 shutterPressed ? 'scale-90' : 'hover:scale-105 active:scale-90'
               }`}
             >
-              <span className="w-full h-full rounded-full bg-rose-600 hover:bg-rose-500 transition-colors block" />
+              <span className="w-full h-full rounded-full bg-rose-600 hover:bg-rose-500 transition-colors flex items-center justify-center text-white">
+                <IrisShutterSvg closed={shutterPressed} className="w-8 h-8" />
+              </span>
             </button>
           </div>
         </div>

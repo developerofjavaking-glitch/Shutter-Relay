@@ -1,18 +1,24 @@
 import { useState, type FormEvent } from 'react';
-import { Eye, EyeOff, KeyRound, Lock, Server, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, Lock, Server, ShieldCheck, Volume2, VolumeX } from 'lucide-react';
 import { claimInitialPasscode, loginWithPasscode } from '../utils/apiClient.ts';
 import { COPY, type Locale } from '../utils/i18n.ts';
+import { playStudioSound } from '../utils/soundEffects.ts';
+import {
+  IrisShutterSvg,
+  LensReticleOverlaySvg,
+} from './StudioMotionGraphics.tsx';
 
 interface LockGateProps {
   locale: Locale;
   onToggleLocale: () => void;
+  soundMuted: boolean;
+  onToggleSound: () => void;
   passwordMode: 'env' | 'claimed' | 'unclaimed';
   telegramReady: boolean;
   statusError: string | null;
   onRetryStatus: () => void;
   apiBase: string;
   onApiBaseChange: (nextBase: string) => void;
-  onOpenDeployGuide: () => void;
   onUnlocked: (token: string, nextMode: 'env' | 'claimed') => void;
 }
 
@@ -21,13 +27,14 @@ const HERO_LENS_IMG = '/src/assets/images/studio_lens_lock_1797440308434.jpg';
 export function LockGate({
   locale,
   onToggleLocale,
+  soundMuted,
+  onToggleSound,
   passwordMode,
   telegramReady,
   statusError,
   onRetryStatus,
   apiBase,
   onApiBaseChange,
-  onOpenDeployGuide,
   onUnlocked,
 }: LockGateProps) {
   const t = COPY[locale];
@@ -49,16 +56,19 @@ export function LockGate({
     const trimmed = password.trim();
     if (isClaimMode) {
       if (trimmed.length < 4) {
+        playStudioSound('error', soundMuted);
         setErrorMessage(t.minLengthError);
         setShakeKey((k) => k + 1);
         return;
       }
       if (trimmed !== confirmPassword.trim()) {
+        playStudioSound('error', soundMuted);
         setErrorMessage(t.mismatchError);
         setShakeKey((k) => k + 1);
         return;
       }
     } else if (!password) {
+      playStudioSound('error', soundMuted);
       setErrorMessage(t.passcodePlaceholder);
       setShakeKey((k) => k + 1);
       return;
@@ -73,14 +83,17 @@ export function LockGate({
         : await loginWithPasscode(password, apiBase);
 
       if (!res.ok || !res.token) {
+        playStudioSound('error', soundMuted);
         setErrorMessage(res.error || 'Authentication failed.');
         setShakeKey((k) => k + 1);
         setSubmitting(false);
         return;
       }
 
+      playStudioSound('unlock', soundMuted);
       onUnlocked(res.token, res.passwordMode ?? (isClaimMode ? 'claimed' : 'env'));
     } catch {
+      playStudioSound('error', soundMuted);
       setErrorMessage('Unable to reach authentication server.');
       setShakeKey((k) => k + 1);
       setSubmitting(false);
@@ -95,18 +108,24 @@ export function LockGate({
           {t.brand}
         </span>
 
-        <nav className="flex items-center gap-6 text-sm text-zinc-400">
+        <nav className="flex items-center gap-4 sm:gap-6 text-sm text-zinc-400">
           <button
             type="button"
-            onClick={onOpenDeployGuide}
-            className="hover:text-white transition-colors whitespace-nowrap shrink-0 min-h-[44px] px-1"
+            onClick={onToggleSound}
+            aria-label={soundMuted ? 'Enable sound effects' : 'Mute sound effects'}
+            className="hover:text-white transition-colors whitespace-nowrap shrink-0 min-h-[44px] px-1 flex items-center gap-1.5 cursor-pointer"
           >
-            {t.navDeploy}
+            {soundMuted ? (
+              <VolumeX className="w-4 h-4 text-zinc-500" aria-hidden="true" />
+            ) : (
+              <Volume2 className="w-4 h-4 text-rose-400" aria-hidden="true" />
+            )}
+            <span className="hidden sm:inline">{soundMuted ? 'Muted' : 'SFX'}</span>
           </button>
           <button
             type="button"
             onClick={onToggleLocale}
-            className="hover:text-white transition-colors whitespace-nowrap shrink-0 min-h-[44px] px-1 font-medium"
+            className="hover:text-white transition-colors whitespace-nowrap shrink-0 min-h-[44px] px-1 font-medium cursor-pointer"
           >
             {locale === 'en' ? 'বাংলা' : 'English'}
           </button>
@@ -229,9 +248,9 @@ export function LockGate({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full h-12 bg-rose-600 hover:bg-rose-500 active:scale-[0.99] disabled:opacity-60 text-white font-medium rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full h-12 bg-rose-600 hover:bg-rose-500 active:scale-[0.99] disabled:opacity-60 text-white font-medium rounded-xl transition-all flex items-center justify-center gap-2.5 cursor-pointer group"
                 >
-                  <KeyRound className="w-4 h-4" aria-hidden="true" />
+                  <IrisShutterSvg closed={submitting} className="w-5 h-5" />
                   <span>
                     {submitting
                       ? isClaimMode
@@ -299,17 +318,40 @@ export function LockGate({
               </div>
             )}
 
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent pointer-events-none" />
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <LensReticleOverlaySvg />
+            </div>
 
-            <div className="absolute bottom-0 inset-x-0 p-6 sm:p-8">
-              <p className="text-xs font-mono text-zinc-300 tracking-wide mb-1.5">
-                f/0.95 · Sequential FIFO Queue · Admin-Only Bot Relay
-              </p>
-              <p className="text-sm text-zinc-300 max-w-md leading-relaxed">
-                {locale === 'en'
-                  ? 'Rapid captures enter a resilient upload queue and transmit one-by-one directly to your private Telegram admin chat.'
-                  : 'দ্রুত তোলা ছবিগুলো কিউ-তে সাজানো হয়ে একের পর এক সরাসরি আপনার প্রাইভেট টেলিগ্রাম অ্যাডমিন চ্যাটে পৌঁছে যাবে।'}
-              </p>
+            <div className="absolute top-4 right-4 w-14 h-14 rounded-xl overflow-hidden border border-zinc-700/70 bg-[#121216]/90 shadow-lg pointer-events-none">
+              <img
+                src="/assets/shutter-aperture.gif"
+                alt="Animated camera aperture loop"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            </div>
+
+            <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-transparent pointer-events-none" />
+
+            <div className="absolute bottom-0 inset-x-0 p-6 sm:p-8 space-y-4">
+              <div className="rounded-xl overflow-hidden border border-zinc-800/90 bg-[#09090B]/90 p-2">
+                <img
+                  src="/assets/telegram-relay.gif"
+                  alt="Animated camera to Telegram queue relay"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-14 object-contain"
+                />
+              </div>
+              <div>
+                <p className="text-xs font-mono text-zinc-300 tracking-wide mb-1">
+                  f/0.95 · Sequential FIFO Queue · Admin-Only Bot Relay
+                </p>
+                <p className="text-sm text-zinc-300 max-w-md leading-relaxed">
+                  {locale === 'en'
+                    ? 'Rapid captures enter a resilient upload queue and transmit one-by-one directly to your private Telegram admin chat.'
+                    : 'দ্রুত তোলা ছবিগুলো কিউ-তে সাজানো হয়ে একের পর এক সরাসরি আপনার প্রাইভেট টেলিগ্রাম অ্যাডমিন চ্যাটে পৌঁছে যাবে।'}
+                </p>
+              </div>
             </div>
           </aside>
         </div>
