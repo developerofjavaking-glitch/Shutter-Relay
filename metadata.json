@@ -1,0 +1,6 @@
+{
+  "name": "ShutterRelay",
+  "description": "Passcode-protected instant camera capture studio with sequential queue delivery to a dedicated Telegram admin bot.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

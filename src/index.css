@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #09090b;
+    color: #f4f4f5;
+  }
+}
+
+@keyframes studioFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes queueItemSlide {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes shutterOpticalFlash {
+  0% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes focusReticlePop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.35);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  80% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+}
+
+@keyframes passcodeShake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes uploadSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.animate-studio-fade {
+  animation: studioFadeUp 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-queue-enter {
+  animation: queueItemSlide 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-shutter-flash {
+  animation: shutterOpticalFlash 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-focus-reticle {
+  animation: focusReticlePop 750ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-passcode-shake {
+  animation: passcodeShake 340ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.animate-upload-sweep {
+  animation: uploadSweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-studio-fade,
+  .animate-queue-enter,
+  .animate-shutter-flash,
+  .animate-focus-reticle,
+  .animate-passcode-shake,
+  .animate-upload-sweep {
+    animation: none !important;
+    transition: none !important;
+  }
+}
