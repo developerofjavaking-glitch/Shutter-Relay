@@ -16,6 +16,9 @@ interface LockGateProps {
   onToggleSound: () => void;
   passwordMode: 'env' | 'claimed' | 'unclaimed';
   telegramReady: boolean;
+  telegramBotConfigured: boolean;
+  telegramAdminConfigured: boolean;
+  statusLoading: boolean;
   statusError: string | null;
   onRetryStatus: () => void;
   apiBase: string;
@@ -32,6 +35,9 @@ export function LockGate({
   onToggleSound,
   passwordMode,
   telegramReady,
+  telegramBotConfigured,
+  telegramAdminConfigured,
+  statusLoading,
   statusError,
   onRetryStatus,
   apiBase,
@@ -148,7 +154,19 @@ export function LockGate({
                 <Lock className="w-3.5 h-3.5 text-rose-500" aria-hidden="true" />
                 <span>{passwordMode === 'env' ? 'ACCESS_PASSWORD' : 'Initial Passcode Setup'}</span>
                 <span aria-hidden="true">·</span>
-                <span>{telegramReady ? 'Bot Ready' : 'Bot Pending'}</span>
+                <span>
+                  {statusLoading
+                    ? 'Checking Relay...'
+                    : statusError
+                      ? 'Relay Offline'
+                      : telegramReady
+                        ? 'Bot Ready'
+                        : !telegramBotConfigured && !telegramAdminConfigured
+                          ? 'Bot Env Pending'
+                          : !telegramBotConfigured
+                            ? 'Bot Token Missing'
+                            : 'Admin ID Missing'}
+                </span>
               </div>
 
               <h1

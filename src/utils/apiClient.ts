@@ -40,11 +40,20 @@ export async function fetchAuthStatus(apiBase?: string): Promise<AuthStatusRespo
   const res = await fetch(`${resolveApiBase(apiBase)}/api/auth/status`, {
     method: 'GET',
     headers: { Accept: 'application/json' },
+    cache: 'no-store',
   });
+  const contentType = res.headers.get('content-type') || '';
   if (!res.ok) {
-    throw new Error(`Status check failed (${res.status})`);
+    throw new Error(`Status check failed (HTTP ${res.status})`);
   }
-  return (await res.json()) as AuthStatusResponse;
+  if (!contentType.includes('application/json')) {
+    throw new Error('Authentication API returned an unexpected non-JSON response.');
+  }
+  const data = (await res.json()) as Partial<AuthStatusResponse>;
+  if (typeof data?.ok !== 'boolean' || typeof data?.telegramReady !== 'boolean') {
+    throw new Error('Authentication API returned an invalid status payload.');
+  }
+  return data as AuthStatusResponse;
 }
 
 export async function loginWithPasscode(

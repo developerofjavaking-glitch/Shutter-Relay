@@ -73,11 +73,12 @@ export default function App() {
     try {
       const status = await fetchAuthStatus(base);
       setAuthStatus(status);
-    } catch {
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
       setStatusError(
         base.trim()
-          ? 'Could not reach the configured backend relay URL.'
-          : 'Authentication server is currently unreachable.',
+          ? `Could not reach the configured backend relay URL${detail}.`
+          : `Authentication server is currently unreachable${detail}.`,
       );
     } finally {
       setStatusLoading(false);
@@ -252,6 +253,9 @@ export default function App() {
           onToggleSound={() => setSoundMuted((m) => !m)}
           passwordMode={authStatus.passwordMode}
           telegramReady={authStatus.telegramReady}
+          telegramBotConfigured={authStatus.telegramBotConfigured}
+          telegramAdminConfigured={authStatus.telegramAdminConfigured}
+          statusLoading={statusLoading}
           statusError={statusError}
           onRetryStatus={() => void loadStatus(apiBase)}
           apiBase={apiBase}

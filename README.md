@@ -66,8 +66,8 @@ Configure these secrets on your server or hosting dashboard (never expose them w
 
 ### Vercel (Full-Stack Serverless)
 1. Import this repository in Vercel or run `vercel`.
-2. `vercel.json` and the unified `api/index.ts` serverless handler automatically serve the Vite SPA (`dist/`) and all `/api/*` endpoints.
-3. Add `ACCESS_PASSWORD`, `TELEGRAM_BOT_TOKEN`, and `TELEGRAM_ADMIN_ID` in **Project Settings → Environment Variables**.
+2. `vercel.json` and the native `api/` serverless endpoints (`api/auth/*`, `api/send-photo.js`, `api/telegram-verify.js`) automatically serve the Vite SPA (`dist/`) and all `/api/*` routes.
+3. Add `ACCESS_PASSWORD`, `TELEGRAM_BOT_TOKEN`, and `TELEGRAM_ADMIN_ID` in **Project Settings → Environment Variables**, then redeploy so the new variables take effect.
 
 ### Netlify (Functions) & Netlify Drop
 - **Netlify Git / CLI:** `netlify.toml` and `netlify/functions/api.ts` automatically handle `/api/*` with server-side environment variables.
