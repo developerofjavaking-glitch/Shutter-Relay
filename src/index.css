@@ -38,29 +38,48 @@
 
 @keyframes shutterOpticalFlash {
   0% {
-    opacity: 0.92;
+    opacity: 0.9;
   }
   100% {
     opacity: 0;
   }
 }
 
+@keyframes shutterVignetteSnap {
+  0% {
+    opacity: 0.85;
+    transform: scale(1.18);
+  }
+  35% {
+    opacity: 0.95;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
 @keyframes focusReticlePop {
   0% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(1.35);
+    transform: translate(-50%, -50%) scale(1.42) rotate(-6deg);
   }
-  25% {
+  22% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.96) rotate(0deg);
+  }
+  38% {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);
   }
-  80% {
-    opacity: 0.85;
+  82% {
+    opacity: 0.88;
     transform: translate(-50%, -50%) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.92);
+    transform: translate(-50%, -50%) scale(0.9);
   }
 }
 
@@ -131,7 +150,7 @@
     transform: translateY(0px) translateX(0px);
   }
   50% {
-    transform: translateY(-6px) translateX(3px);
+    transform: translateY(-5px) translateX(3px);
   }
 }
 
@@ -144,9 +163,20 @@
   }
 }
 
+@keyframes checkRingExpand {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.38);
+  }
+}
+
 @keyframes frameDispatch {
   0% {
-    opacity: 0.95;
+    opacity: 0.96;
     transform: translate3d(0, 0, 0) scale(1);
   }
   65% {
@@ -162,14 +192,42 @@
 @keyframes signalPulse {
   0% {
     stroke-dashoffset: 64;
-    opacity: 0.25;
+    opacity: 0.28;
   }
   50% {
     opacity: 1;
   }
   100% {
     stroke-dashoffset: 0;
-    opacity: 0.25;
+    opacity: 0.28;
+  }
+}
+
+@keyframes packetGlide {
+  0% {
+    opacity: 0;
+    transform: translateX(0px);
+  }
+  16% {
+    opacity: 1;
+  }
+  84% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(96px);
+  }
+}
+
+@keyframes reticleBreathe {
+  0%, 100% {
+    opacity: 0.36;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.65;
+    transform: scale(1.02);
   }
 }
 
@@ -185,8 +243,12 @@
   animation: shutterOpticalFlash 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+.animate-shutter-vignette {
+  animation: shutterVignetteSnap 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 .animate-focus-reticle {
-  animation: focusReticlePop 750ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: focusReticlePop 780ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .animate-passcode-shake {
@@ -210,12 +272,16 @@
 }
 
 .animate-plane-float {
-  animation: planeFloat 3s ease-in-out infinite;
+  animation: planeFloat 2.8s ease-in-out infinite;
 }
 
 .animate-check-draw {
   stroke-dasharray: 28;
   animation: checkDraw 360ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-check-ring {
+  animation: checkRingExpand 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .animate-frame-dispatch {
@@ -224,13 +290,22 @@
 
 .animate-signal-flow {
   stroke-dasharray: 16 48;
-  animation: signalPulse 1.6s linear infinite;
+  animation: signalPulse 1.5s linear infinite;
+}
+
+.animate-packet-glide {
+  animation: packetGlide 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-reticle-breathe {
+  animation: reticleBreathe 4.2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-studio-fade,
   .animate-queue-enter,
   .animate-shutter-flash,
+  .animate-shutter-vignette,
   .animate-focus-reticle,
   .animate-passcode-shake,
   .animate-upload-sweep,
@@ -239,8 +314,11 @@
   .animate-optical-scan,
   .animate-plane-float,
   .animate-check-draw,
+  .animate-check-ring,
   .animate-frame-dispatch,
-  .animate-signal-flow {
+  .animate-signal-flow,
+  .animate-packet-glide,
+  .animate-reticle-breathe {
     animation: none !important;
     transition: none !important;
   }

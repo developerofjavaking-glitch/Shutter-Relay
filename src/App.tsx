@@ -18,13 +18,14 @@ import {
   markItemFailed,
   markItemRetryWait,
   markItemSending,
-  markItemSent,
+  purgeSentItem,
   removeQueuedItem,
   retryAllFailedItems,
   retryFailedItem,
   type CaptureItem,
 } from './utils/captureQueue.ts';
 import { COPY, type Locale } from './utils/i18n.ts';
+import { purgePhotoFromBrowserStorage } from './utils/storageCleanup.ts';
 
 export default function App() {
   const [locale, setLocale] = useState<Locale>('en');
@@ -45,8 +46,14 @@ export default function App() {
   const [mobileTab, setMobileTab] = useState<'camera' | 'queue'>('camera');
 
   const [queue, setQueue] = useState<CaptureItem[]>([]);
+  const [deliveredCount, setDeliveredCount] = useState(0);
+  const [lastDelivered, setLastDelivered] = useState<{
+    seq: number;
+    messageId: number | null;
+  } | null>(null);
   const [tick, setTick] = useState(0);
   const [statusError, setStatusError] = useState<string | null>(null);
+  const nextSeqRef = useRef(1);
   const workerBusyRef = useRef(false);
   const pacingTimerRef = useRef<number | null>(null);
 
@@ -154,7 +161,11 @@ export default function App() {
           return;
         }
 
-        setQueue((prev) => markItemSent(prev, nextItem.id, data.messageId ?? null));
+        void purgePhotoFromBrowserStorage(nextItem.id, nextItem.previewUrl);
+
+        setQueue((prev) => purgeSentItem(prev, nextItem.id));
+        setDeliveredCount((c) => c + 1);
+        setLastDelivered({ seq: nextItem.seq, messageId: data.messageId ?? null });
         playStudioSound('telegramSent', soundMuted);
       } catch {
         setQueue((prev) =>
@@ -187,6 +198,8 @@ export default function App() {
       typeof crypto !== 'undefined' && crypto.randomUUID
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const seq = nextSeqRef.current;
+    nextSeqRef.current += 1;
 
     setQueue((prev) =>
       enqueueCapture(prev, {
@@ -194,6 +207,7 @@ export default function App() {
         previewUrl: payload.previewUrl,
         imageBase64: payload.imageBase64,
         caption: payload.caption,
+        seq,
       }),
     );
   }
@@ -344,10 +358,16 @@ export default function App() {
                 <QueuePanel
                   locale={locale}
                   items={queue}
+                  deliveredCount={deliveredCount}
+                  lastDelivered={lastDelivered}
                   onRetryItem={(id) => setQueue((prev) => retryFailedItem(prev, id))}
                   onRetryAll={() => setQueue((prev) => retryAllFailedItems(prev))}
                   onRemoveItem={(id) => setQueue((prev) => removeQueuedItem(prev, id))}
-                  onClearSent={() => setQueue((prev) => clearSentItems(prev))}
+                  onClearSent={() => {
+                    setQueue((prev) => clearSentItems(prev));
+                    setDeliveredCount(0);
+                    setLastDelivered(null);
+                  }}
                 />
               </div>
             </div>

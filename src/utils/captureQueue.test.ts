@@ -9,6 +9,7 @@ import {
   markItemRetryWait,
   markItemSending,
   markItemSent,
+  purgeSentItem,
   removeQueuedItem,
   retryAllFailedItems,
   retryFailedItem,
@@ -125,4 +126,29 @@ test('failed items can be retried individually or in batch and sent items can be
 
   queue = clearSentItems(queue);
   assert.equal(queue.length, 0);
+});
+
+test('purgeSentItem removes sent photo immediately while explicit seq preserves numbering', () => {
+  let queue: CaptureItem[] = [];
+  queue = enqueueCapture(queue, {
+    id: 'p1',
+    previewUrl: 'data:image/jpeg;base64,AAA',
+    imageBase64: 'data:image/jpeg;base64,AAA',
+    caption: 'First',
+    seq: 1,
+  });
+
+  queue = markItemSending(queue, 'p1');
+  queue = purgeSentItem(queue, 'p1');
+  assert.equal(queue.length, 0);
+
+  queue = enqueueCapture(queue, {
+    id: 'p2',
+    previewUrl: 'data:image/jpeg;base64,BBB',
+    imageBase64: 'data:image/jpeg;base64,BBB',
+    caption: 'Second',
+    seq: 2,
+  });
+  assert.equal(queue.length, 1);
+  assert.equal(queue[0].seq, 2);
 });

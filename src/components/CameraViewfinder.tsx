@@ -5,11 +5,27 @@ import {
   Flashlight,
   Grid3X3,
   ImagePlus,
+  Minus,
+  Play,
+  Plus,
   RefreshCw,
+  Square,
+  Timer,
 } from 'lucide-react';
+import {
+  clampAutoIntervalSeconds,
+  clampAutoTargetCount,
+  computeAutoCountdown,
+  DEFAULT_AUTO_INTERVAL_SEC,
+  DEFAULT_AUTO_TARGET_COUNT,
+  MAX_AUTO_INTERVAL_SEC,
+  MAX_AUTO_TARGET_COUNT,
+  MIN_AUTO_INTERVAL_SEC,
+  MIN_AUTO_TARGET_COUNT,
+} from '../utils/autoClick.ts';
 import { COPY, type Locale } from '../utils/i18n.ts';
 import { playStudioSound } from '../utils/soundEffects.ts';
-import { IrisShutterSvg, RelayPipelineSvg } from './StudioMotionGraphics.tsx';
+import { FocusReticleSvg, IrisShutterSvg, RelayPipelineSvg } from './StudioMotionGraphics.tsx';
 
 interface CameraViewfinderProps {
   locale: Locale;
@@ -46,6 +62,30 @@ export function CameraViewfinder({
   const [focusPoint, setFocusPoint] = useState<{ x: number; y: number; key: number } | null>(null);
   const [dispatchThumb, setDispatchThumb] = useState<{ src: string; key: number } | null>(null);
   const [sampleFailed, setSampleFailed] = useState(false);
+
+  // Auto Click Mode state: user sets delay time (sec) and photo amount (pics)
+  const [autoClickEnabled, setAutoClickEnabled] = useState(false);
+  const [autoIntervalInput, setAutoIntervalInput] = useState(String(DEFAULT_AUTO_INTERVAL_SEC));
+  const [autoCountInput, setAutoCountInput] = useState(String(DEFAULT_AUTO_TARGET_COUNT));
+  const [autoRunning, setAutoRunning] = useState(false);
+  const [autoShotsTaken, setAutoShotsTaken] = useState(0);
+  const [autoTotalShots, setAutoTotalShots] = useState(DEFAULT_AUTO_TARGET_COUNT);
+  const [autoSecondsLeft, setAutoSecondsLeft] = useState(0);
+  const [autoProgress, setAutoProgress] = useState(0);
+  const [autoCompletedNotice, setAutoCompletedNotice] = useState(false);
+
+  const triggerSingleCaptureRef = useRef<() => void>(() => {});
+  const autoMetaRef = useRef<{
+    intervalMs: number;
+    targetCount: number;
+    shotsTaken: number;
+    nextShotAt: number;
+  }>({
+    intervalMs: DEFAULT_AUTO_INTERVAL_SEC * 1000,
+    targetCount: DEFAULT_AUTO_TARGET_COUNT,
+    shotsTaken: 0,
+    nextShotAt: 0,
+  });
 
   const stopStream = useCallback(() => {
     if (streamRef.current) {
@@ -139,7 +179,11 @@ export function CameraViewfinder({
       window.setTimeout(() => playStudioSound('queueTick', soundMuted), 95);
     }
     if (previewSrc) {
-      setDispatchThumb({ src: previewSrc, key: Date.now() + Math.random() });
+      const key = Date.now() + Math.random();
+      setDispatchThumb({ src: previewSrc, key });
+      window.setTimeout(() => {
+        setDispatchThumb((cur) => (cur?.key === key ? null : cur));
+      }, 600);
     }
     window.setTimeout(() => setShutterPressed(false), 180);
   }
@@ -233,6 +277,96 @@ export function CameraViewfinder({
       caption,
     });
   }
+
+  triggerSingleCaptureRef.current = () => {
+    if (cameraState === 'ready') {
+      handleLiveSnap();
+    } else {
+      void handleSnapSampleFrame();
+    }
+  };
+
+  const stopAutoClick = useCallback(() => {
+    setAutoRunning(false);
+    setAutoProgress(0);
+    setAutoSecondsLeft(0);
+  }, []);
+
+  function startAutoClick() {
+    const safeInterval = clampAutoIntervalSeconds(Number(autoIntervalInput));
+    const safeCount = clampAutoTargetCount(Number(autoCountInput));
+    setAutoIntervalInput(String(safeInterval));
+    setAutoCountInput(String(safeCount));
+    setAutoCompletedNotice(false);
+    setAutoTotalShots(safeCount);
+    setAutoShotsTaken(0);
+    setAutoSecondsLeft(safeInterval);
+    setAutoProgress(0);
+
+    const intervalMs = safeInterval * 1000;
+    autoMetaRef.current = {
+      intervalMs,
+      targetCount: safeCount,
+      shotsTaken: 0,
+      nextShotAt: Date.now() + intervalMs,
+    };
+    setAutoRunning(true);
+  }
+
+  function handleToggleAutoClickMode() {
+    if (autoClickEnabled) {
+      stopAutoClick();
+      setAutoCompletedNotice(false);
+      setAutoClickEnabled(false);
+    } else {
+      setAutoCompletedNotice(false);
+      setAutoClickEnabled(true);
+    }
+  }
+
+  function adjustInterval(delta: number) {
+    const current = clampAutoIntervalSeconds(Number(autoIntervalInput));
+    setAutoIntervalInput(String(clampAutoIntervalSeconds(current + delta)));
+  }
+
+  function adjustCount(delta: number) {
+    const current = clampAutoTargetCount(Number(autoCountInput));
+    setAutoCountInput(String(clampAutoTargetCount(current + delta)));
+  }
+
+  useEffect(() => {
+    if (!autoRunning) return;
+
+    const timer = window.setInterval(() => {
+      const meta = autoMetaRef.current;
+      const now = Date.now();
+      const countdown = computeAutoCountdown(meta.nextShotAt, meta.intervalMs, now);
+
+      if (now >= meta.nextShotAt) {
+        meta.shotsTaken += 1;
+        setAutoShotsTaken(meta.shotsTaken);
+        triggerSingleCaptureRef.current();
+
+        if (meta.shotsTaken >= meta.targetCount) {
+          setAutoRunning(false);
+          setAutoProgress(0);
+          setAutoSecondsLeft(0);
+          setAutoCompletedNotice(true);
+          return;
+        }
+
+        meta.nextShotAt = Date.now() + meta.intervalMs;
+        setAutoSecondsLeft(Math.ceil(meta.intervalMs / 1000));
+        setAutoProgress(0);
+        return;
+      }
+
+      setAutoSecondsLeft(Math.max(1, countdown.secondsLeft));
+      setAutoProgress(countdown.progress);
+    }, 100);
+
+    return () => window.clearInterval(timer);
+  }, [autoRunning]);
 
   async function compressImageFileToJpeg(file: File): Promise<string> {
     const objectUrl = URL.createObjectURL(file);
@@ -457,19 +591,48 @@ export function CameraViewfinder({
             key={focusPoint.key}
             aria-hidden="true"
             style={{ left: `${focusPoint.x}%`, top: `${focusPoint.y}%` }}
-            className="absolute w-14 h-14 border border-amber-400/90 rounded-lg pointer-events-none animate-focus-reticle"
-          />
+            className="absolute pointer-events-none animate-focus-reticle"
+          >
+            <FocusReticleSvg className="w-16 h-16" />
+          </div>
         )}
 
-        {/* Optical shutter flash overlay */}
+        {/* Optical shutter vignette snap + flash overlay */}
         {flashTriggerKey > 0 && (
+          <>
+            <div
+              key={`vignette-${flashTriggerKey}`}
+              aria-hidden="true"
+              className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_center,transparent_36%,rgba(0,0,0,0.88)_100%)] animate-shutter-vignette"
+            />
+            <div
+              key={`flash-${flashTriggerKey}`}
+              aria-hidden="true"
+              className={`absolute inset-0 pointer-events-none animate-shutter-flash ${
+                flashEnabled ? 'bg-amber-50' : 'bg-white'
+              }`}
+            />
+          </>
+        )}
+
+        {/* Auto Click Live Countdown HUD */}
+        {autoRunning && (
           <div
-            key={flashTriggerKey}
-            aria-hidden="true"
-            className={`absolute inset-0 pointer-events-none animate-shutter-flash ${
-              flashEnabled ? 'bg-amber-50' : 'bg-white'
-            }`}
-          />
+            aria-live="polite"
+            data-testid="auto-click-hud"
+            className="absolute top-4 left-4 z-20 rounded-xl bg-[#09090B]/90 backdrop-blur-sm border border-rose-500/40 px-3.5 py-2 flex items-center gap-3 text-xs font-mono tabular-nums text-zinc-100 pointer-events-none"
+          >
+            <Timer className="w-4 h-4 text-rose-400 shrink-0" aria-hidden="true" />
+            <span>
+              {autoSecondsLeft}s
+            </span>
+            <span aria-hidden="true" className="text-zinc-600">
+              ·
+            </span>
+            <span>
+              {autoShotsTaken} / {autoTotalShots} {t.autoClickPicsUnit}
+            </span>
+          </div>
         )}
 
         {/* Flying captured frame preview dispatching toward queue */}
@@ -534,38 +697,326 @@ export function CameraViewfinder({
         </div>
 
         <div className="flex items-center justify-between gap-4 pt-1">
-          <p className="text-xs text-zinc-400 leading-relaxed max-w-sm">
-            {t.burstHint}
-          </p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleToggleAutoClickMode}
+              aria-pressed={autoClickEnabled}
+              data-testid="auto-click-mode-toggle"
+              className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-medium transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
+                autoClickEnabled
+                  ? 'bg-rose-600/15 border-rose-500/50 text-rose-200'
+                  : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-700/80 text-zinc-200'
+              }`}
+            >
+              <Timer
+                className={`w-4 h-4 ${autoClickEnabled ? 'text-rose-400' : 'text-zinc-400'}`}
+                aria-hidden="true"
+              />
+              <span>{t.autoClickMode}</span>
+              {autoClickEnabled && (
+                <span className="font-mono tabular-nums text-zinc-300">
+                  · {clampAutoIntervalSeconds(Number(autoIntervalInput))}s /{' '}
+                  {clampAutoTargetCount(Number(autoCountInput))}
+                </span>
+              )}
+            </button>
 
-          {/* Primary tactile shutter button (active in both live & sample mode!) */}
+            {!autoClickEnabled && (
+              <p className="text-xs text-zinc-400 leading-relaxed max-w-xs hidden sm:block">
+                {t.burstHint}
+              </p>
+            )}
+          </div>
+
+          {/* Primary tactile shutter button (single shot, or Start/Stop when Auto Click Mode is on) */}
           <div className="flex items-center gap-3 shrink-0">
             {(isSending || waitingCount > 0) && (
               <span className="text-xs font-mono tabular-nums text-amber-400">
                 {waitingCount > 0 ? `+${waitingCount} ${t.waitingLabel}` : t.sendingLabel}
               </span>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                if (cameraState === 'ready') {
-                  handleLiveSnap();
-                } else {
-                  void handleSnapSampleFrame();
+            <div className="relative flex items-center justify-center">
+              {autoRunning && (
+                <svg
+                  viewBox="0 0 76 76"
+                  aria-hidden="true"
+                  className="absolute -inset-1.5 w-[76px] h-[76px] -rotate-90 pointer-events-none"
+                >
+                  <circle
+                    cx="38"
+                    cy="38"
+                    r="35"
+                    fill="none"
+                    stroke="rgba(225,29,72,0.22)"
+                    strokeWidth="3"
+                  />
+                  <circle
+                    cx="38"
+                    cy="38"
+                    r="35"
+                    fill="none"
+                    stroke="#F59E0B"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeDasharray={2 * Math.PI * 35}
+                    strokeDashoffset={2 * Math.PI * 35 * (1 - autoProgress)}
+                    className="transition-[stroke-dashoffset] duration-100 linear"
+                  />
+                </svg>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (autoClickEnabled) {
+                    if (autoRunning) {
+                      stopAutoClick();
+                    } else {
+                      startAutoClick();
+                    }
+                    return;
+                  }
+                  if (cameraState === 'ready') {
+                    handleLiveSnap();
+                  } else {
+                    void handleSnapSampleFrame();
+                  }
+                }}
+                aria-label={
+                  autoClickEnabled
+                    ? autoRunning
+                      ? t.autoClickStop
+                      : t.autoClickStart
+                    : t.shutterAria
                 }
-              }}
-              aria-label={t.shutterAria}
-              data-testid="shutter-button"
-              className={`w-16 h-16 rounded-full border-4 border-zinc-300 p-1 flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-500 ${
-                shutterPressed ? 'scale-90' : 'hover:scale-105 active:scale-90'
-              }`}
-            >
-              <span className="w-full h-full rounded-full bg-rose-600 hover:bg-rose-500 transition-colors flex items-center justify-center text-white">
-                <IrisShutterSvg closed={shutterPressed} className="w-8 h-8" />
-              </span>
-            </button>
+                data-testid="shutter-button"
+                className={`w-16 h-16 rounded-full border-4 p-1 flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-500 ${
+                  autoRunning
+                    ? 'border-amber-400'
+                    : 'border-zinc-300'
+                } ${shutterPressed ? 'scale-90' : 'hover:scale-105 active:scale-90'}`}
+              >
+                <span className="w-full h-full rounded-full bg-rose-600 hover:bg-rose-500 transition-colors flex items-center justify-center text-white">
+                  {autoRunning ? (
+                    <span className="font-mono tabular-nums text-sm font-semibold">
+                      {autoSecondsLeft}s
+                    </span>
+                  ) : (
+                    <IrisShutterSvg closed={shutterPressed} className="w-8 h-8" />
+                  )}
+                </span>
+              </button>
+            </div>
           </div>
         </div>
+
+        {/* Auto Click Mode Configuration Deck */}
+        {autoClickEnabled && (
+          <div
+            data-testid="auto-click-panel"
+            className="rounded-xl bg-[#09090B]/90 border border-zinc-800/90 p-3.5 sm:p-4 space-y-3.5 animate-queue-enter"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs text-zinc-400">
+                <span className="font-medium text-zinc-200">{t.autoClickMode}</span>
+                <span aria-hidden="true" className="mx-1.5">
+                  ·
+                </span>
+                <span>{t.autoClickHint}</span>
+              </div>
+              {autoCompletedNotice && !autoRunning && (
+                <span className="text-xs font-mono text-emerald-400 tabular-nums">
+                  {t.autoClickDone} ({autoTotalShots} {t.autoClickPicsUnit})
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Time Delay Input (seconds) */}
+              <div className="rounded-xl bg-[#121216] border border-zinc-800/90 p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="auto-interval-input"
+                    className="text-xs font-medium text-zinc-300"
+                  >
+                    {t.autoClickIntervalLabel}
+                  </label>
+                  <span className="text-[11px] font-mono text-zinc-400">
+                    {t.autoClickSecondsUnit}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={autoRunning}
+                    onClick={() => adjustInterval(-1)}
+                    aria-label="Decrease delay time"
+                    className="min-w-[40px] min-h-[40px] rounded-lg bg-zinc-900 hover:bg-zinc-800 disabled:opacity-45 border border-zinc-700/80 flex items-center justify-center text-zinc-200 transition-colors cursor-pointer"
+                  >
+                    <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                  <input
+                    id="auto-interval-input"
+                    data-testid="auto-interval-input"
+                    type="number"
+                    min={MIN_AUTO_INTERVAL_SEC}
+                    max={MAX_AUTO_INTERVAL_SEC}
+                    step={1}
+                    disabled={autoRunning}
+                    value={autoIntervalInput}
+                    onChange={(e) => setAutoIntervalInput(e.target.value)}
+                    onBlur={() =>
+                      setAutoIntervalInput(
+                        String(clampAutoIntervalSeconds(Number(autoIntervalInput))),
+                      )
+                    }
+                    className="min-w-0 flex-1 h-10 bg-[#09090B] border border-zinc-800 focus:border-rose-500 focus:outline-none rounded-lg px-3 text-center text-sm font-mono tabular-nums text-white disabled:opacity-50"
+                  />
+                  <button
+                    type="button"
+                    disabled={autoRunning}
+                    onClick={() => adjustInterval(1)}
+                    aria-label="Increase delay time"
+                    className="min-w-[40px] min-h-[40px] rounded-lg bg-zinc-900 hover:bg-zinc-800 disabled:opacity-45 border border-zinc-700/80 flex items-center justify-center text-zinc-200 transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1.5 pt-0.5">
+                  {[2, 3, 5, 10].map((sec) => {
+                    const active = Number(autoIntervalInput) === sec;
+                    return (
+                      <button
+                        key={sec}
+                        type="button"
+                        disabled={autoRunning}
+                        onClick={() => setAutoIntervalInput(String(sec))}
+                        className={`flex-1 min-h-[32px] rounded-md text-[11px] font-mono tabular-nums transition-colors cursor-pointer disabled:opacity-45 ${
+                          active
+                            ? 'bg-zinc-800 text-white'
+                            : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60'
+                        }`}
+                      >
+                        {sec}s
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Photo Amount Input (count) */}
+              <div className="rounded-xl bg-[#121216] border border-zinc-800/90 p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="auto-count-input"
+                    className="text-xs font-medium text-zinc-300"
+                  >
+                    {t.autoClickAmountLabel}
+                  </label>
+                  <span className="text-[11px] font-mono text-zinc-400">
+                    {t.autoClickPicsUnit}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={autoRunning}
+                    onClick={() => adjustCount(-1)}
+                    aria-label="Decrease photo amount"
+                    className="min-w-[40px] min-h-[40px] rounded-lg bg-zinc-900 hover:bg-zinc-800 disabled:opacity-45 border border-zinc-700/80 flex items-center justify-center text-zinc-200 transition-colors cursor-pointer"
+                  >
+                    <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                  <input
+                    id="auto-count-input"
+                    data-testid="auto-count-input"
+                    type="number"
+                    min={MIN_AUTO_TARGET_COUNT}
+                    max={MAX_AUTO_TARGET_COUNT}
+                    step={1}
+                    disabled={autoRunning}
+                    value={autoCountInput}
+                    onChange={(e) => setAutoCountInput(e.target.value)}
+                    onBlur={() =>
+                      setAutoCountInput(String(clampAutoTargetCount(Number(autoCountInput))))
+                    }
+                    className="min-w-0 flex-1 h-10 bg-[#09090B] border border-zinc-800 focus:border-rose-500 focus:outline-none rounded-lg px-3 text-center text-sm font-mono tabular-nums text-white disabled:opacity-50"
+                  />
+                  <button
+                    type="button"
+                    disabled={autoRunning}
+                    onClick={() => adjustCount(1)}
+                    aria-label="Increase photo amount"
+                    className="min-w-[40px] min-h-[40px] rounded-lg bg-zinc-900 hover:bg-zinc-800 disabled:opacity-45 border border-zinc-700/80 flex items-center justify-center text-zinc-200 transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1.5 pt-0.5">
+                  {[3, 5, 10, 20].map((cnt) => {
+                    const active = Number(autoCountInput) === cnt;
+                    return (
+                      <button
+                        key={cnt}
+                        type="button"
+                        disabled={autoRunning}
+                        onClick={() => setAutoCountInput(String(cnt))}
+                        className={`flex-1 min-h-[32px] rounded-md text-[11px] font-mono tabular-nums transition-colors cursor-pointer disabled:opacity-45 ${
+                          active
+                            ? 'bg-zinc-800 text-white'
+                            : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60'
+                        }`}
+                      >
+                        {cnt}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+              <div className="text-xs font-mono tabular-nums text-zinc-400">
+                {autoRunning
+                  ? `${autoShotsTaken} / ${autoTotalShots} ${t.autoClickPicsUnit} · ${autoSecondsLeft}s`
+                  : `${clampAutoIntervalSeconds(Number(autoIntervalInput))} ${t.autoClickSecondsUnit} × ${clampAutoTargetCount(Number(autoCountInput))} ${t.autoClickPicsUnit}`}
+              </div>
+
+              <button
+                type="button"
+                data-testid="auto-click-action-btn"
+                onClick={() => {
+                  if (autoRunning) {
+                    stopAutoClick();
+                  } else {
+                    startAutoClick();
+                  }
+                }}
+                className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-medium transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                  autoRunning
+                    ? 'bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-600'
+                    : 'bg-rose-600 hover:bg-rose-500 text-white'
+                }`}
+              >
+                {autoRunning ? (
+                  <>
+                    <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                    <span>{t.autoClickStop}</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                    <span>{t.autoClickStart}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

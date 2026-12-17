@@ -13,6 +13,8 @@ import { AnimatedCheckSvg, QueueEmptySvg } from './StudioMotionGraphics.tsx';
 interface QueuePanelProps {
   locale: Locale;
   items: CaptureItem[];
+  deliveredCount?: number;
+  lastDelivered?: { seq: number; messageId: number | null } | null;
   onRetryItem: (id: string) => void;
   onRetryAll: () => void;
   onRemoveItem: (id: string) => void;
@@ -22,6 +24,8 @@ interface QueuePanelProps {
 export function QueuePanel({
   locale,
   items,
+  deliveredCount = 0,
+  lastDelivered = null,
   onRetryItem,
   onRetryAll,
   onRemoveItem,
@@ -29,6 +33,7 @@ export function QueuePanel({
 }: QueuePanelProps) {
   const t = COPY[locale];
   const stats = computeQueueStats(items);
+  const totalSent = stats.sent + deliveredCount;
 
   return (
     <section
@@ -49,8 +54,8 @@ export function QueuePanel({
               {stats.waiting} {t.waitingLabel}
             </span>
             <span aria-hidden="true">·</span>
-            <span className={stats.sent > 0 ? 'text-emerald-400' : ''}>
-              {stats.sent} {t.sentLabel}
+            <span className={totalSent > 0 ? 'text-emerald-400' : ''}>
+              {totalSent} {t.sentLabel}
             </span>
             {stats.failed > 0 && (
               <>
@@ -74,7 +79,7 @@ export function QueuePanel({
               <span>{t.retryAllBtn}</span>
             </button>
           )}
-          {stats.sent > 0 && (
+          {totalSent > 0 && (
             <button
               type="button"
               onClick={onClearSent}
@@ -96,6 +101,28 @@ export function QueuePanel({
             referrerPolicy="no-referrer"
             className="w-full h-11 object-contain"
           />
+        </div>
+      )}
+
+      {/* Lightweight confirmation after sent photo is removed from browser storage */}
+      {lastDelivered && (
+        <div
+          key={`delivered-${lastDelivered.seq}`}
+          role="status"
+          data-testid="last-delivered-banner"
+          className="mt-3 rounded-xl bg-emerald-950/25 border border-emerald-500/25 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs text-emerald-300 animate-queue-enter"
+        >
+          <span className="inline-flex items-center gap-2 min-w-0">
+            <AnimatedCheckSvg className="w-4 h-4 shrink-0" />
+            <span className="truncate">
+              #{lastDelivered.seq} · {t.autoPurgeNotice}
+            </span>
+          </span>
+          {lastDelivered.messageId && (
+            <span className="font-mono tabular-nums text-emerald-400/80 shrink-0">
+              msg {lastDelivered.messageId}
+            </span>
+          )}
         </div>
       )}
 
@@ -122,7 +149,13 @@ export function QueuePanel({
                 key={item.id}
                 data-testid={`queue-item-${item.seq}`}
                 data-status={item.status}
-                className="animate-queue-enter relative overflow-hidden rounded-xl bg-[#09090B] border border-zinc-800/90 p-3 flex items-center gap-3.5"
+                className={`animate-queue-enter relative overflow-hidden rounded-xl bg-[#09090B] border p-3 flex items-center gap-3.5 transition-colors ${
+                  item.status === 'sending'
+                    ? 'border-rose-500/45'
+                    : item.status === 'sent'
+                      ? 'border-emerald-500/25'
+                      : 'border-zinc-800/90'
+                }`}
               >
                 {/* Thumbnail */}
                 <img
@@ -159,7 +192,7 @@ export function QueuePanel({
                     )}
                     {item.status === 'waiting' && (
                       <span className="inline-flex items-center gap-1.5 text-amber-400 font-medium">
-                        <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Clock className="w-3.5 h-3.5 animate-slow-orbit" aria-hidden="true" />
                         <span>
                           {item.errorMessage ? `${t.rateLimitNote}` : t.waitingLabel}
                         </span>

@@ -20,6 +20,7 @@ export interface NewCaptureInput {
   previewUrl: string;
   imageBase64: string;
   caption: string;
+  seq?: number;
   createdAt?: number;
 }
 
@@ -38,7 +39,7 @@ export function enqueueCapture(
   const maxSeq = queue.reduce((max, item) => (item.seq > max ? item.seq : max), 0);
   const nextItem: CaptureItem = {
     id: input.id,
-    seq: maxSeq + 1,
+    seq: input.seq ?? maxSeq + 1,
     previewUrl: input.previewUrl,
     imageBase64: input.imageBase64,
     caption: input.caption.trim().slice(0, 200),
@@ -170,6 +171,19 @@ export function removeQueuedItem(queue: readonly CaptureItem[], id: string): Cap
 
 export function clearSentItems(queue: readonly CaptureItem[]): CaptureItem[] {
   return queue.filter((item) => item.status !== 'sent');
+}
+
+/**
+ * Scrubs image payload references and immediately removes the sent photo from the queue.
+ */
+export function purgeSentItem(queue: readonly CaptureItem[], id: string): CaptureItem[] {
+  return queue
+    .map((item) =>
+      item.id === id
+        ? { ...item, previewUrl: '', imageBase64: '', caption: '' }
+        : item,
+    )
+    .filter((item) => item.id !== id);
 }
 
 export function computeQueueStats(queue: readonly CaptureItem[]): QueueStats {

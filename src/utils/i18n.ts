@@ -49,6 +49,16 @@ export interface CopyDictionary {
   mismatchError: string;
   minLengthError: string;
   rateLimitNote: string;
+  autoClickMode: string;
+  autoClickIntervalLabel: string;
+  autoClickAmountLabel: string;
+  autoClickStart: string;
+  autoClickStop: string;
+  autoClickSecondsUnit: string;
+  autoClickPicsUnit: string;
+  autoClickHint: string;
+  autoClickDone: string;
+  autoPurgeNotice: string;
 }
 
 export const COPY: Record<Locale, CopyDictionary> = {
@@ -93,7 +103,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
     failedLabel: 'Failed',
     queueEmptyTitle: 'Ready for First Shot',
     queueEmptyBody:
-      'Every capture uploads immediately. Snap multiple photos back-to-back and they wait neatly in line.',
+      'Every capture uploads immediately and is automatically removed from browser storage once sent.',
     retryBtn: 'Retry',
     retryAllBtn: 'Retry Failed',
     clearSentBtn: 'Clear Sent',
@@ -108,6 +118,16 @@ export const COPY: Record<Locale, CopyDictionary> = {
     mismatchError: 'Passcodes do not match.',
     minLengthError: 'Passcode must be at least 4 characters.',
     rateLimitNote: 'Waiting for Telegram cooldown',
+    autoClickMode: 'Auto Click Mode',
+    autoClickIntervalLabel: 'Delay Time',
+    autoClickAmountLabel: 'Photo Amount',
+    autoClickStart: 'Start Auto Click',
+    autoClickStop: 'Stop Auto Click',
+    autoClickSecondsUnit: 'sec',
+    autoClickPicsUnit: 'pics',
+    autoClickHint: 'Waits the set time, then snaps the set photo amount one by one.',
+    autoClickDone: 'Auto Click complete',
+    autoPurgeNotice: 'Sent & removed from browser storage',
   },
   bn: {
     brand: 'ShutterRelay',
@@ -150,7 +170,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
     failedLabel: 'ব্যর্থ',
     queueEmptyTitle: 'প্রথম ছবির জন্য প্রস্তুত',
     queueEmptyBody:
-      'ছবি তোলার সাথে সাথে টেলিগ্রামে পাঠানো শুরু হবে। দ্রুত একাধিক ছবি তুললে সেগুলো কিউ-তে থেকে একে একে যাবে।',
+      'প্রতিটি ছবি সাথে সাথে টেলিগ্রামে পাঠানো হয় এবং পাঠানো হলেই ব্রাউজার স্টোরেজ থেকে মুছে যায়।',
     retryBtn: 'আবার পাঠান',
     retryAllBtn: 'সবগুলো আবার পাঠান',
     clearSentBtn: 'পাঠানো তালিকা মুছুন',
@@ -165,5 +185,15 @@ export const COPY: Record<Locale, CopyDictionary> = {
     mismatchError: 'দুটি পাসকোড মিলছে না।',
     minLengthError: 'পাসকোড কমপক্ষে ৪ অক্ষরের হতে হবে।',
     rateLimitNote: 'টেলিগ্রাম বিরতির জন্য অপেক্ষা করছে',
+    autoClickMode: 'অটো ক্লিক মোড',
+    autoClickIntervalLabel: 'সময় বিরতি',
+    autoClickAmountLabel: 'ছবির সংখ্যা',
+    autoClickStart: 'অটো ক্লিক শুরু',
+    autoClickStop: 'অটো ক্লিক থামান',
+    autoClickSecondsUnit: 'সেকেন্ড',
+    autoClickPicsUnit: 'টি ছবি',
+    autoClickHint: 'নির্ধারিত সময় পরপর নির্ধারিত সংখ্যক ছবি অটোমেটিক তুলবে।',
+    autoClickDone: 'অটো ক্লিক সম্পন্ন হয়েছে',
+    autoPurgeNotice: 'পাঠানো হয়েছে ও স্টোরেজ থেকে মুছে ফেলা হয়েছে',
   },
 };

@@ -322,7 +322,7 @@ export function LockGate({
               <LensReticleOverlaySvg />
             </div>
 
-            <div className="absolute top-4 right-4 w-14 h-14 rounded-xl overflow-hidden border border-zinc-700/70 bg-[#121216]/90 shadow-lg pointer-events-none">
+            <div className="absolute top-4 right-4 w-16 h-16 rounded-2xl overflow-hidden border border-zinc-700/80 bg-[#09090B]/95 shadow-xl pointer-events-none">
               <img
                 src="/assets/shutter-aperture.gif"
                 alt="Animated camera aperture loop"
@@ -334,7 +334,7 @@ export function LockGate({
             <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-transparent pointer-events-none" />
 
             <div className="absolute bottom-0 inset-x-0 p-6 sm:p-8 space-y-4">
-              <div className="rounded-xl overflow-hidden border border-zinc-800/90 bg-[#09090B]/90 p-2">
+              <div className="rounded-xl overflow-hidden border border-zinc-800/90 bg-[#09090B]/95 px-2.5 py-2">
                 <img
                   src="/assets/telegram-relay.gif"
                   alt="Animated camera to Telegram queue relay"

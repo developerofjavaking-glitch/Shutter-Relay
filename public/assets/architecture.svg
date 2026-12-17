@@ -1,50 +1,86 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 200" width="880" height="200" fill="none">
-  <rect width="880" height="200" rx="16" fill="#09090B" stroke="#27272A" stroke-width="1.5" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 210" width="880" height="210" fill="none">
+  <defs>
+    <linearGradient id="archBg" x1="0" y1="0" x2="880" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#09090B" />
+      <stop offset="100%" stop-color="#111116" />
+    </linearGradient>
+    <linearGradient id="flowGrad" x1="206" y1="105" x2="718" y2="105" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E11D48" />
+      <stop offset="50%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+    <filter id="pulseGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
 
-  <!-- Connecting lines -->
-  <path d="M210 100 H268" stroke="#3F3F46" stroke-width="2" stroke-dasharray="5 5" />
-  <path d="M438 100 H496" stroke="#3F3F46" stroke-width="2" stroke-dasharray="5 5" />
-  <path d="M666 100 H716" stroke="#3F3F46" stroke-width="2" stroke-dasharray="5 5" />
+  <rect width="880" height="210" rx="18" fill="url(#archBg)" stroke="#27272A" stroke-width="1.5" />
 
-  <!-- Animated signal dot -->
-  <circle cx="210" cy="100" r="4" fill="#E11D48">
-    <animate attributeName="cx" values="210;716" dur="2.8s" repeatCount="indefinite" />
+  <!-- Base & Animated Optical Relay Rails -->
+  <path d="M206 105 H718" stroke="#27272A" stroke-width="2" />
+  <path d="M206 105 H718" stroke="url(#flowGrad)" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="6 8">
+    <animate attributeName="stroke-dashoffset" from="56" to="0" dur="2.2s" repeatCount="indefinite" />
+  </path>
+
+  <!-- Primary traveling photon pulse -->
+  <circle cy="105" r="4.5" fill="#FAFAFA" filter="url(#pulseGlow)">
+    <animate attributeName="cx" values="206;438;666;718" dur="2.8s" repeatCount="indefinite" />
     <animate attributeName="opacity" values="0;1;1;0" dur="2.8s" repeatCount="indefinite" />
   </circle>
 
   <!-- Step 1: Passcode Gate -->
-  <g transform="translate(36, 48)">
-    <rect width="174" height="104" rx="12" fill="#121216" stroke="#27272A" />
-    <circle cx="26" cy="28" r="10" fill="#E11D48" fill-opacity="0.18" stroke="#E11D48" stroke-width="1.5" />
-    <text x="44" y="32" fill="#F4F4F5" font-family="system-ui, sans-serif" font-size="13" font-weight="600">1. Passcode Gate</text>
-    <text x="16" y="60" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11">ACCESS_PASSWORD</text>
-    <text x="16" y="80" fill="#71717A" font-family="system-ui, sans-serif" font-size="11">HMAC Bearer Session</text>
+  <g transform="translate(32, 47)">
+    <rect width="174" height="116" rx="14" fill="#121216" stroke="#27272A" stroke-width="1.2" />
+    <g transform="translate(16, 18)">
+      <rect width="26" height="26" rx="8" fill="#E11D48" fill-opacity="0.16" stroke="#E11D48" stroke-opacity="0.7" />
+      <path d="M9 13 V11 C9 8.8 10.8 7 13 7 C15.2 7 17 8.8 17 11 V13" stroke="#FB7185" stroke-width="1.5" stroke-linecap="round" />
+      <rect x="8" y="13" width="10" height="7" rx="2" fill="#FB7185" />
+    </g>
+    <text x="50" y="35" fill="#FAFAFA" font-family="system-ui, sans-serif" font-size="13" font-weight="600">1. Passcode Gate</text>
+    <text x="16" y="68" fill="#D4D4D8" font-family="ui-monospace, monospace" font-size="11">ACCESS_PASSWORD</text>
+    <text x="16" y="90" fill="#71717A" font-family="system-ui, sans-serif" font-size="11">HMAC Bearer Session</text>
   </g>
 
   <!-- Step 2: Camera + FIFO Queue -->
-  <g transform="translate(268, 48)">
-    <rect width="170" height="104" rx="12" fill="#121216" stroke="#F59E0B" stroke-opacity="0.45" />
-    <circle cx="26" cy="28" r="10" fill="#F59E0B" fill-opacity="0.18" stroke="#F59E0B" stroke-width="1.5" />
-    <text x="44" y="32" fill="#F4F4F5" font-family="system-ui, sans-serif" font-size="13" font-weight="600">2. Burst Queue</text>
-    <text x="16" y="60" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11">FIFO 1-by-1 Relay</text>
-    <text x="16" y="80" fill="#71717A" font-family="system-ui, sans-serif" font-size="11">MP3 Shutter + Flash</text>
+  <g transform="translate(262, 47)">
+    <rect width="176" height="116" rx="14" fill="#121216" stroke="#F59E0B" stroke-opacity="0.45" stroke-width="1.2" />
+    <g transform="translate(16, 18)">
+      <rect width="26" height="26" rx="8" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-opacity="0.75" />
+      <rect x="7" y="7" width="12" height="2.8" rx="1.2" fill="#FBBF24" />
+      <rect x="7" y="11.6" width="12" height="2.8" rx="1.2" fill="#F59E0B" />
+      <rect x="7" y="16.2" width="12" height="2.8" rx="1.2" fill="#D97706" />
+    </g>
+    <text x="50" y="35" fill="#FAFAFA" font-family="system-ui, sans-serif" font-size="13" font-weight="600">2. Burst Queue</text>
+    <text x="16" y="68" fill="#D4D4D8" font-family="ui-monospace, monospace" font-size="11">FIFO 1-by-1 Relay</text>
+    <text x="16" y="90" fill="#71717A" font-family="system-ui, sans-serif" font-size="11">Shutter + Optical Flash</text>
   </g>
 
   <!-- Step 3: Serverless Proxy -->
-  <g transform="translate(496, 48)">
-    <rect width="170" height="104" rx="12" fill="#121216" stroke="#27272A" />
-    <circle cx="26" cy="28" r="10" fill="#3B82F6" fill-opacity="0.18" stroke="#3B82F6" stroke-width="1.5" />
-    <text x="44" y="32" fill="#F4F4F5" font-family="system-ui, sans-serif" font-size="13" font-weight="600">3. Server API</text>
-    <text x="16" y="60" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="11">/api/send-photo</text>
-    <text x="16" y="80" fill="#71717A" font-family="system-ui, sans-serif" font-size="11">Vercel / Netlify / Node</text>
+  <g transform="translate(494, 47)">
+    <rect width="172" height="116" rx="14" fill="#121216" stroke="#27272A" stroke-width="1.2" />
+    <g transform="translate(16, 18)">
+      <rect width="26" height="26" rx="8" fill="#3B82F6" fill-opacity="0.16" stroke="#3B82F6" stroke-opacity="0.7" />
+      <circle cx="13" cy="13" r="5" stroke="#60A5FA" stroke-width="1.5" />
+      <circle cx="13" cy="13" r="2" fill="#93C5FD" />
+    </g>
+    <text x="50" y="35" fill="#FAFAFA" font-family="system-ui, sans-serif" font-size="13" font-weight="600">3. Server API</text>
+    <text x="16" y="68" fill="#D4D4D8" font-family="ui-monospace, monospace" font-size="11">/api/send-photo</text>
+    <text x="16" y="90" fill="#71717A" font-family="system-ui, sans-serif" font-size="11">Express / Serverless</text>
   </g>
 
   <!-- Step 4: Admin Telegram -->
-  <g transform="translate(716, 48)">
-    <rect width="132" height="104" rx="12" fill="#121216" stroke="#10B981" stroke-opacity="0.45" />
-    <circle cx="24" cy="28" r="10" fill="#10B981" fill-opacity="0.18" stroke="#10B981" stroke-width="1.5" />
-    <text x="40" y="32" fill="#F4F4F5" font-family="system-ui, sans-serif" font-size="13" font-weight="600">4. Admin</text>
-    <text x="14" y="60" fill="#A1A1AA" font-family="ui-monospace, monospace" font-size="10.5">TELEGRAM_ADMIN_ID</text>
-    <text x="14" y="80" fill="#71717A" font-family="system-ui, sans-serif" font-size="11">Single Target Only</text>
+  <g transform="translate(718, 47)">
+    <rect width="132" height="116" rx="14" fill="#121216" stroke="#10B981" stroke-opacity="0.5" stroke-width="1.2" />
+    <g transform="translate(14, 18)">
+      <rect width="26" height="26" rx="8" fill="#10B981" fill-opacity="0.16" stroke="#10B981" stroke-opacity="0.75" />
+      <path d="M19 8 L7 13 L11.5 14.8 L16.8 10.6 L12.8 15.6 L13 19 L15.5 16.4 L18 18.2 Z" fill="#34D399" />
+    </g>
+    <text x="48" y="35" fill="#FAFAFA" font-family="system-ui, sans-serif" font-size="13" font-weight="600">4. Admin</text>
+    <text x="14" y="68" fill="#D4D4D8" font-family="ui-monospace, monospace" font-size="10">TELEGRAM_ADMIN_ID</text>
+    <text x="14" y="90" fill="#71717A" font-family="system-ui, sans-serif" font-size="11">Single Target Only</text>
   </g>
 </svg>
