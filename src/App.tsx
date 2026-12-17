@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, Lock, Volume2, VolumeX } from 'lucide-reac
 import { CameraViewfinder } from './components/CameraViewfinder.tsx';
 import { LockGate } from './components/LockGate.tsx';
 import { QueuePanel } from './components/QueuePanel.tsx';
+import { BrandLogoMark } from './components/StudioMotionGraphics.tsx';
 import { playStudioSound, preloadStudioSounds } from './utils/soundEffects.ts';
 import {
   fetchAuthStatus,
@@ -264,9 +265,10 @@ export default function App() {
         <div className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col">
           {/* Strict 3-zone Top Bar Contract */}
           <header className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3 sm:gap-8 border-b border-zinc-800/80">
-            {/* Zone 1: Single text wordmark */}
-            <span className="font-display text-lg font-semibold tracking-tight text-white whitespace-nowrap shrink-0">
-              {t.brand}
+            {/* Zone 1: Single text wordmark with brand logo */}
+            <span className="inline-flex items-center gap-2.5 font-display text-lg font-semibold tracking-tight text-white whitespace-nowrap shrink-0">
+              <BrandLogoMark className="w-7 h-7 shrink-0" />
+              <span>{t.brand}</span>
             </span>
 
             {/* Zone 2: Clean single-line nav controls */}

@@ -1,5 +1,39 @@
 import { type Locale } from '../utils/i18n.ts';
 
+/**
+ * ShutterRelay brand emblem combining a 6-blade mechanical shutter iris with a relay paper-plane dart.
+ */
+export function BrandLogoMark({ className = 'w-7 h-7' }: { className?: string }) {
+  const blades = [0, 60, 120, 180, 240, 300];
+  return (
+    <svg viewBox="0 0 128 128" fill="none" aria-hidden="true" className={className}>
+      <rect x="4" y="4" width="120" height="120" rx="28" fill="#141418" stroke="#27272A" strokeWidth="4" />
+      <circle cx="64" cy="64" r="40" stroke="#E11D48" strokeOpacity="0.75" strokeWidth="3.5" />
+      <circle cx="64" cy="64" r="32" stroke="#52525B" strokeWidth="1.8" strokeDasharray="4 6" />
+      {blades.map((angle, idx) => (
+        <path
+          key={angle}
+          d="M64 34 L77 52 L59 50 Z"
+          fill={idx % 2 === 0 ? '#27272A' : '#1F1F26'}
+          stroke="#71717A"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+          transform={`rotate(${angle} 64 64)`}
+        />
+      ))}
+      <circle cx="64" cy="64" r="12" fill="#09090B" stroke="#E11D48" strokeWidth="3" />
+      <circle cx="64" cy="64" r="5" fill="#E11D48" />
+      <path
+        d="M106 22 L76 34 L86 39 L99 29 L90 42 L91 51 L97 44 L103 49 Z"
+        fill="#FAFAFA"
+        stroke="#09090B"
+        strokeWidth="2.4"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 interface IrisShutterSvgProps {
   closed?: boolean;
   className?: string;

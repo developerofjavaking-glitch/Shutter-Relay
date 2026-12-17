@@ -4,6 +4,7 @@ import { claimInitialPasscode, loginWithPasscode } from '../utils/apiClient.ts';
 import { COPY, type Locale } from '../utils/i18n.ts';
 import { playStudioSound } from '../utils/soundEffects.ts';
 import {
+  BrandLogoMark,
   IrisShutterSvg,
   LensReticleOverlaySvg,
 } from './StudioMotionGraphics.tsx';
@@ -104,8 +105,9 @@ export function LockGate({
     <div className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col">
       {/* Minimal 3-zone header */}
       <header className="w-full max-w-6xl mx-auto px-6 py-5 flex items-center justify-between gap-8 border-b border-zinc-800/80">
-        <span className="font-display text-lg font-semibold tracking-tight text-white whitespace-nowrap shrink-0">
-          {t.brand}
+        <span className="inline-flex items-center gap-2.5 font-display text-lg font-semibold tracking-tight text-white whitespace-nowrap shrink-0">
+          <BrandLogoMark className="w-7 h-7 shrink-0" />
+          <span>{t.brand}</span>
         </span>
 
         <nav className="flex items-center gap-4 sm:gap-6 text-sm text-zinc-400">
