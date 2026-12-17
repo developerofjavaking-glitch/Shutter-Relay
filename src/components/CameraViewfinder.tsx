@@ -188,6 +188,17 @@ export function CameraViewfinder({
     window.setTimeout(() => setShutterPressed(false), 180);
   }
 
+  function encodeCanvasJpegUnderLimit(canvas: HTMLCanvasElement, initialQuality = 0.88): string {
+    const MAX_BASE64_CHARS = 3_200_000;
+    let quality = initialQuality;
+    let dataUrl = canvas.toDataURL('image/jpeg', quality);
+    while (dataUrl.length > MAX_BASE64_CHARS && quality > 0.5) {
+      quality = Math.max(0.5, quality - 0.12);
+      dataUrl = canvas.toDataURL('image/jpeg', quality);
+    }
+    return dataUrl;
+  }
+
   function handleLiveSnap() {
     const video = videoRef.current;
     if (!video || cameraState !== 'ready' || video.videoWidth === 0 || video.videoHeight === 0) {
@@ -209,7 +220,7 @@ export function CameraViewfinder({
     }
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    const imageBase64 = canvas.toDataURL('image/jpeg', 0.88);
+    const imageBase64 = encodeCanvasJpegUnderLimit(canvas, 0.88);
     setCaptureError(null);
     triggerOpticalPulse(imageBase64);
     onCapture({
@@ -386,7 +397,7 @@ export function CameraViewfinder({
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('Canvas unavailable.');
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      return canvas.toDataURL('image/jpeg', 0.86);
+      return encodeCanvasJpegUnderLimit(canvas, 0.86);
     } finally {
       URL.revokeObjectURL(objectUrl);
     }
