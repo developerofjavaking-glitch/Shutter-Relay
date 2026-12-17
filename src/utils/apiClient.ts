@@ -56,7 +56,10 @@ export async function loginWithPasscode(
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ password }),
   });
-  return (await res.json()) as AuthTokenResponse;
+  return (await res.json().catch(() => ({
+    ok: false,
+    error: `HTTP ${res.status}`,
+  }))) as AuthTokenResponse;
 }
 
 export async function claimInitialPasscode(
@@ -68,7 +71,10 @@ export async function claimInitialPasscode(
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ password }),
   });
-  return (await res.json()) as AuthTokenResponse;
+  return (await res.json().catch(() => ({
+    ok: false,
+    error: `HTTP ${res.status}`,
+  }))) as AuthTokenResponse;
 }
 
 export async function sendQueuedPhoto(
@@ -103,5 +109,8 @@ export async function verifyTelegramBot(
       Authorization: `Bearer ${token}`,
     },
   });
-  return (await res.json()) as TelegramVerifyResponse;
+  return (await res.json().catch(() => ({
+    ok: false,
+    error: `HTTP ${res.status}`,
+  }))) as TelegramVerifyResponse;
 }

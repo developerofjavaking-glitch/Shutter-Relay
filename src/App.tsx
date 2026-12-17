@@ -31,6 +31,7 @@ export default function App() {
   const [locale, setLocale] = useState<Locale>('en');
   const [apiBase, setApiBase] = useState('');
   const [statusLoading, setStatusLoading] = useState(true);
+  const [initialCheckDone, setInitialCheckDone] = useState(false);
   const [authStatus, setAuthStatus] = useState<AuthStatusResponse>({
     ok: true,
     passwordMode: 'env',
@@ -56,6 +57,8 @@ export default function App() {
   const nextSeqRef = useRef(1);
   const workerBusyRef = useRef(false);
   const pacingTimerRef = useRef<number | null>(null);
+  const soundMutedRef = useRef(soundMuted);
+  soundMutedRef.current = soundMuted;
 
   const t = COPY[locale];
 
@@ -77,11 +80,23 @@ export default function App() {
       );
     } finally {
       setStatusLoading(false);
+      setInitialCheckDone(true);
     }
   }, []);
 
   useEffect(() => {
-    void loadStatus(apiBase);
+    const trimmed = apiBase.trim();
+    if (!trimmed) {
+      void loadStatus('');
+      return;
+    }
+    if (!/^https?:\/\/.+/i.test(trimmed)) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void loadStatus(trimmed);
+    }, 400);
+    return () => window.clearTimeout(timer);
   }, [apiBase, loadStatus]);
 
   useEffect(() => {
@@ -166,7 +181,7 @@ export default function App() {
         setQueue((prev) => purgeSentItem(prev, nextItem.id));
         setDeliveredCount((c) => c + 1);
         setLastDelivered({ seq: nextItem.seq, messageId: data.messageId ?? null });
-        playStudioSound('telegramSent', soundMuted);
+        playStudioSound('telegramSent', soundMutedRef.current);
       } catch {
         setQueue((prev) =>
           markItemFailed(prev, nextItem.id, 'Network error while sending to Telegram.'),
@@ -183,7 +198,7 @@ export default function App() {
         }, 350);
       }
     })();
-  }, [queue, authToken, apiBase, tick, soundMuted]);
+  }, [queue, authToken, apiBase, tick]);
 
   useEffect(() => {
     return () => {
@@ -218,7 +233,7 @@ export default function App() {
 
   const stats = computeQueueStats(queue);
 
-  if (statusLoading && !authToken) {
+  if (!initialCheckDone && statusLoading && !authToken) {
     return (
       <div className="min-h-screen bg-[#09090B] text-zinc-400 flex items-center justify-center text-sm">
         <span>Loading ShutterRelay...</span>

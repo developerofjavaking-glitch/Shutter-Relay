@@ -231,8 +231,6 @@ export function CameraViewfinder({
   }
 
   async function handleSnapSampleFrame() {
-    triggerOpticalPulse();
-
     let img = sampleImageRef.current;
     if (!img) {
       img = new Image();
@@ -279,7 +277,7 @@ export function CameraViewfinder({
     ctx.font = '600 18px monospace';
     ctx.fillText(stamp, 38, canvas.height - 38);
 
-    const imageBase64 = canvas.toDataURL('image/jpeg', 0.88);
+    const imageBase64 = encodeCanvasJpegUnderLimit(canvas, 0.88);
     setCaptureError(null);
     triggerOpticalPulse(imageBase64);
     onCapture({
@@ -412,7 +410,7 @@ export function CameraViewfinder({
     for (const file of files) {
       try {
         const compressedBase64 = await compressImageFileToJpeg(file);
-        triggerOpticalPulse();
+        triggerOpticalPulse(compressedBase64);
         onCapture({
           previewUrl: compressedBase64,
           imageBase64: compressedBase64,

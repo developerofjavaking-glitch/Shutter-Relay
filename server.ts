@@ -22,6 +22,27 @@ async function startServer() {
   // Support base64 photo payloads up to 12 MB
   app.use(express.json({ limit: '12mb' }));
 
+  app.use(
+    (
+      err: { status?: number; type?: string } | null,
+      _req: express.Request,
+      res: express.Response,
+      next: express.NextFunction,
+    ) => {
+      if (err && (err.type === 'entity.parse.failed' || err.type === 'entity.too.large')) {
+        res.status(err.status || 400).json({
+          ok: false,
+          error:
+            err.type === 'entity.too.large'
+              ? 'Uploaded image payload is too large.'
+              : 'Invalid JSON request payload.',
+        });
+        return;
+      }
+      next(err);
+    },
+  );
+
   app.use('/api', (req, res, next) => {
     const cors = resolveCorsHeaders(req.headers.origin, readEnvConfig());
     for (const [key, val] of Object.entries(cors)) {
